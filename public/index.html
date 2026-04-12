@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Metric POS v2.0</title>
+  <title>Metric POS v7.1</title>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
   <style>
@@ -121,9 +121,16 @@
       <span style="font-weight:700;color:#1e3a5f;font-size:15px">Metric POS</span>
       <span class="topbar-branch" id="top-branch">—</span>
     </div>
-    <div class="topbar-right" style="display:flex;align-items:center;gap:10px">
+    <div style="display:flex;align-items:center;gap:10px">
+      <div id="turno-indicator" style="display:none;align-items:center;gap:6px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;padding:4px 10px;cursor:pointer" onclick="abrirCierreTurnoModal()" title="Clic para cerrar turno">
+        <span style="width:7px;height:7px;border-radius:50%;background:#16a34a;display:inline-block;animation:turno-pulse 2s infinite"></span>
+        <span style="font-size:11px;font-weight:700;color:#16a34a" id="turno-indicator-text">Turno activo</span>
+        <span style="font-size:10px;color:#64748b" id="turno-indicator-fondo"></span>
+      </div>
+      <style>@keyframes turno-pulse{0%,100%{opacity:1}50%{opacity:.4}}</style>
       <span class="topbar-role" id="top-role">—</span>
       <span style="font-size:12px;color:#64748b" id="top-user">—</span>
+      <span style="font-size:10px;font-weight:700;color:#94a3b8;letter-spacing:.5px;background:#f1f5f9;padding:3px 8px;border-radius:6px;border:1px solid #e2e8f0">v7.1</span>
       <button class="btn-logout" onclick="doLogout()">Cerrar sesión</button>
     </div>
   </div>
@@ -167,6 +174,10 @@
             <div class="totals-rows" id="cart-totals-rows"></div>
             <div class="success-toast" id="invoice-toast" style="display:none">✅ ¡Factura generada!</div>
             <button class="btn-invoice" id="btn-invoice" disabled>🖨️ Facturar e Imprimir</button>
+            <div id="pos-turno-actions" style="display:none;margin-top:8px;display:flex;gap:6px">
+              <button onclick="abrirMovimientoCajaModal()" style="flex:1;padding:7px 6px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;font-size:11px;font-weight:600;color:#475569;cursor:pointer" title="Registrar ingreso o egreso de caja">💰 Movim. Caja</button>
+              <button onclick="abrirCierreTurnoModal()" style="flex:1;padding:7px 6px;background:#fef2f2;border:1px solid #fecaca;border-radius:8px;font-size:11px;font-weight:600;color:#dc2626;cursor:pointer" title="Cerrar turno">🔒 Cerrar Turno</button>
+            </div>
           </div>
         </div>
       </div>
@@ -210,12 +221,99 @@
       <!-- PRODUCTOS -->
       <div id="products-view" class="view">
         <div class="page">
+          <!-- HEADER -->
           <div class="page-header">
             <div><div class="page-title">Productos</div><div class="page-subtitle" id="prod-count"></div></div>
-            <div style="display:flex;gap:8px"><button class="btn-primary" onclick="openExcelModal()">📥 Importar Excel</button><button class="btn-primary" id="btn-new-product">+ Nuevo Producto</button></div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <button class="btn-primary" style="background:#059669" onclick="openExcelModal()">📥 Importar Excel</button>
+              <button class="btn-primary" id="btn-new-product">+ Nuevo Producto</button>
+            </div>
           </div>
-          <div class="page-search search-box"><svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0"/></svg><input type="text" id="prod-search" placeholder="Buscar..."></div>
-          <div class="data-table"><table><thead><tr><th>Código</th><th>Nombre</th><th>Categoría</th><th style="text-align:right">Precio</th><th style="text-align:right">Costo</th><th></th></tr></thead><tbody id="products-table-body"></tbody></table></div>
+
+          <!-- KPI CARDS -->
+          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px;margin-bottom:20px">
+            <div style="background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:16px 18px">
+              <div style="font-size:10px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:.5px">Total Productos</div>
+              <div style="font-size:26px;font-weight:800;color:#1e3a5f;margin-top:4px" id="kpi-total">—</div>
+            </div>
+            <div style="background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:16px 18px">
+              <div style="font-size:10px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:.5px">Categorías</div>
+              <div style="font-size:26px;font-weight:800;color:#2563eb;margin-top:4px" id="kpi-cats">—</div>
+            </div>
+            <div style="background:#fff;border:1px solid #bbf7d0;border-radius:12px;padding:16px 18px;background:#f0fdf4">
+              <div style="font-size:10px;font-weight:700;color:#16a34a;text-transform:uppercase;letter-spacing:.5px">Con Stock</div>
+              <div style="font-size:26px;font-weight:800;color:#16a34a;margin-top:4px" id="kpi-con-stock">—</div>
+            </div>
+            <div style="background:#fef2f2;border:1px solid #fecaca;border-radius:12px;padding:16px 18px">
+              <div style="font-size:10px;font-weight:700;color:#dc2626;text-transform:uppercase;letter-spacing:.5px">Stock Bajo / Agotado</div>
+              <div style="font-size:26px;font-weight:800;color:#dc2626;margin-top:4px" id="kpi-bajo-stock">—</div>
+            </div>
+            <div style="background:#fffbeb;border:1px solid #fde68a;border-radius:12px;padding:16px 18px">
+              <div style="font-size:10px;font-weight:700;color:#d97706;text-transform:uppercase;letter-spacing:.5px">Valor Inventario</div>
+              <div style="font-size:18px;font-weight:800;color:#d97706;margin-top:4px" id="kpi-valor">—</div>
+            </div>
+            <div style="background:#f5f3ff;border:1px solid #ddd6fe;border-radius:12px;padding:16px 18px">
+              <div style="font-size:10px;font-weight:700;color:#7c3aed;text-transform:uppercase;letter-spacing:.5px">Precio Promedio</div>
+              <div style="font-size:18px;font-weight:800;color:#7c3aed;margin-top:4px" id="kpi-avg-precio">—</div>
+            </div>
+          </div>
+
+          <!-- FILTROS + BÚSQUEDA -->
+          <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px">
+            <div class="page-search search-box" style="flex:1;min-width:200px;margin-bottom:0">
+              <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0"/></svg>
+              <input type="text" id="prod-search" placeholder="Buscar por nombre, código...">
+            </div>
+            <select id="prod-filter-cat" style="border:1px solid #e2e8f0;border-radius:8px;padding:8px 12px;font-size:13px;outline:none;background:#fff;min-width:160px">
+              <option value="">Todas las categorías</option>
+            </select>
+            <select id="prod-filter-stock" style="border:1px solid #e2e8f0;border-radius:8px;padding:8px 12px;font-size:13px;outline:none;background:#fff">
+              <option value="">Todo el stock</option>
+              <option value="ok">Con stock</option>
+              <option value="bajo">Stock bajo</option>
+              <option value="agotado">Agotados</option>
+            </select>
+            <div style="display:flex;gap:4px;background:#f1f5f9;border-radius:8px;padding:3px">
+              <button id="prod-view-table" onclick="setProdView('table')" title="Vista tabla"
+                style="border:none;background:#fff;border-radius:6px;padding:6px 10px;cursor:pointer;font-size:14px;box-shadow:0 1px 3px rgba(0,0,0,.1)">☰</button>
+              <button id="prod-view-grid" onclick="setProdView('grid')" title="Vista tarjetas"
+                style="border:none;background:none;border-radius:6px;padding:6px 10px;cursor:pointer;font-size:14px">⊞</button>
+            </div>
+          </div>
+
+          <!-- TABLA (default) -->
+          <div id="prod-table-container" class="data-table">
+            <table>
+              <thead>
+                <tr>
+                  <th>Código</th>
+                  <th>Nombre</th>
+                  <th>Categoría</th>
+                  <th style="text-align:right">Precio Venta</th>
+                  <th style="text-align:right">Costo</th>
+                  <th style="text-align:right">Margen</th>
+                  <th style="text-align:center">ISV</th>
+                  <th style="text-align:right">Stock</th>
+                  <th style="text-align:right">Stock Mín.</th>
+                  <th style="text-align:center">Estado</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="products-table-body"></tbody>
+            </table>
+          </div>
+
+          <!-- GRID (oculto por defecto) -->
+          <div id="prod-grid-container" style="display:none;display:none">
+            <div id="prod-card-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px"></div>
+          </div>
+
+          <!-- SIN RESULTADOS -->
+          <div id="prod-empty" style="display:none;text-align:center;padding:48px 20px;color:#94a3b8">
+            <div style="font-size:40px;margin-bottom:12px">📦</div>
+            <div style="font-size:15px;font-weight:600">Sin resultados</div>
+            <div style="font-size:13px;margin-top:6px">Prueba con otro filtro o búsqueda</div>
+          </div>
         </div>
       </div>
       <!-- CLIENTES -->
@@ -269,7 +367,7 @@
       <div id="purchases-view" class="view">
         <div class="page">
           <div class="page-header"><div><div class="page-title">Compras</div><div class="page-subtitle" id="purchases-count"></div></div><button class="btn-primary" id="btn-new-purchase">+ Nueva Orden de Compra</button></div>
-          <div class="data-table"><table><thead><tr><th>Fecha</th><th>Proveedor</th><th>N° Doc.</th><th style="text-align:right">Total</th><th>Estado</th><th>Usuario</th><th></th></tr></thead><tbody id="purchases-table-body"></tbody></table></div>
+          <div class="data-table"><table><thead><tr><th>Fecha</th><th>Proveedor</th><th>N° Doc.</th><th style="text-align:right">Total</th><th>F. Pago</th><th>Estado</th><th>Usuario</th><th></th></tr></thead><tbody id="purchases-table-body"></tbody></table></div>
         </div>
       </div>
       <!-- DEVOLUCIONES -->
@@ -284,7 +382,7 @@
         <div class="page">
           <div class="page-header">
             <div><div class="page-title">Cuentas por Cobrar</div><div class="page-subtitle" id="cxc-vencidas" style="color:#dc2626"></div></div>
-            <div style="display:flex;gap:10px;align-items:center"><div style="background:#fef2f2;border-radius:10px;padding:8px 16px"><div style="font-size:10px;color:#64748b;font-weight:700">PENDIENTE</div><div style="font-size:15px;font-weight:700;color:#dc2626" id="cxc-total">L. 0.00</div></div><button class="btn-primary" id="btn-new-cxc">+ Nueva</button></div>
+            <div style="display:flex;gap:10px;align-items:center"><div style="background:#fef2f2;border-radius:10px;padding:8px 16px"><div style="font-size:10px;color:#64748b;font-weight:700">PENDIENTE</div><div style="font-size:15px;font-weight:700;color:#dc2626" id="cxc-total">L. 0.00</div></div><button class="btn-primary" style="background:#0891b2" onclick="estadoCuentaCxC()">📋 Estado de Cuenta</button><button class="btn-primary" id="btn-new-cxc">+ Nueva</button></div>
           </div>
           <div class="data-table"><table><thead><tr><th>Cliente</th><th>Referencia</th><th>Fecha</th><th>Vencimiento</th><th style="text-align:right">Monto</th><th style="text-align:right">Saldo</th><th>Estado</th><th></th></tr></thead><tbody id="cxc-table-body"></tbody></table></div>
         </div>
@@ -294,7 +392,7 @@
         <div class="page">
           <div class="page-header">
             <div><div class="page-title">Cuentas por Pagar</div><div class="page-subtitle" id="cxp-vencidas" style="color:#dc2626"></div></div>
-            <div style="display:flex;gap:10px;align-items:center"><div style="background:#fff7ed;border-radius:10px;padding:8px 16px"><div style="font-size:10px;color:#64748b;font-weight:700">PENDIENTE</div><div style="font-size:15px;font-weight:700;color:#ea580c" id="cxp-total">L. 0.00</div></div><button class="btn-primary" id="btn-new-cxp">+ Nueva</button></div>
+            <div style="display:flex;gap:10px;align-items:center"><div style="background:#fff7ed;border-radius:10px;padding:8px 16px"><div style="font-size:10px;color:#64748b;font-weight:700">PENDIENTE</div><div style="font-size:15px;font-weight:700;color:#ea580c" id="cxp-total">L. 0.00</div></div><button class="btn-primary" style="background:#0891b2" onclick="estadoCuentaCxP()">📋 Estado de Cuenta</button><button class="btn-primary" id="btn-new-cxp">+ Nueva</button></div>
           </div>
           <div class="data-table"><table><thead><tr><th>Proveedor</th><th>Referencia</th><th>Fecha</th><th>Vencimiento</th><th style="text-align:right">Monto</th><th style="text-align:right">Saldo</th><th>Estado</th><th></th></tr></thead><tbody id="cxp-table-body"></tbody></table></div>
         </div>
@@ -434,6 +532,8 @@
         <div class="form-field"><label>Categoría</label><input type="text" id="prod-categoria" required></div>
         <div class="form-field"><label>Precio Venta (L.)</label><input type="number" id="prod-precio" step="0.01" min="0" required></div>
         <div class="form-field"><label>Costo (L.)</label><input type="number" id="prod-costo" step="0.01" min="0" value="0"></div>
+        <div class="form-field"><label>Stock Inicial</label><input type="number" id="prod-stock" min="0" value="0"></div>
+        <div class="form-field"><label>Stock Mínimo</label><input type="number" id="prod-stock-min" min="0" value="0"></div>
       </div>
       <label class="check-label"><input type="checkbox" id="prod-gravado" checked> Sujeto a ISV</label>
       <div class="modal-actions"><button type="button" class="btn-cancel" id="prod-modal-cancel">Cancelar</button><button type="submit" class="btn-confirm">Guardar</button></div>
@@ -553,26 +653,24 @@
       <button type="button" class="btn-primary" onclick="addPurchaseItem()" style="margin-bottom:12px;font-size:12px">+ Agregar Artículo</button>
       <div style="text-align:right;font-size:14px;font-weight:700" id="pur-total">Total: L. 0.00</div>
       <div class="form-field" style="margin-top:8px"><label>Notas</label><input type="text" id="pur-notas"></div>
-      <div style="margin-top:12px;padding:12px;background:#f8fafc;border-radius:10px;border:1px solid #e2e8f0">
-        <div style="font-size:12px;font-weight:700;color:#64748b;margin-bottom:10px">FORMA DE PAGO</div>
-        <div class="form-grid">
-          <div class="form-field">
-            <label>Método</label>
-            <select id="pur-forma-pago" onchange="togglePurBanco()" style="border:1px solid #e2e8f0;border-radius:8px;padding:8px;font-size:13px;outline:none;width:100%">
-              <option value="credito">📋 Crédito (CxP)</option>
-              <option value="efectivo">💵 Efectivo</option>
-              <option value="transferencia">🏦 Transferencia Bancaria</option>
-              <option value="tarjeta">💳 Tarjeta de Crédito</option>
-            </select>
-          </div>
-          <div class="form-field" id="pur-dias-row">
-            <label>Días de crédito</label>
-            <input type="number" id="pur-dias-credito" value="30" min="1" style="border:1px solid #e2e8f0;border-radius:8px;padding:8px;font-size:13px;outline:none;width:100%;box-sizing:border-box">
-          </div>
+      <div style="margin-top:12px;border-top:1px solid #e2e8f0;padding-top:12px">
+        <div style="font-size:12px;font-weight:700;color:#64748b;margin-bottom:8px">FORMA DE PAGO</div>
+        <div style="display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap">
+          <button type="button" onclick="setPurFormaPago('efectivo')" id="pur-fp-efectivo" style="flex:1;padding:8px 4px;font-size:11px;font-weight:600;border-radius:8px;border:2px solid #2563eb;cursor:pointer;background:#2563eb;color:#fff">💵 Efectivo</button>
+          <button type="button" onclick="setPurFormaPago('tarjeta')" id="pur-fp-tarjeta" style="flex:1;padding:8px 4px;font-size:11px;font-weight:600;border-radius:8px;border:1px solid #e2e8f0;cursor:pointer;background:#fff;color:#475569">💳 Tarjeta</button>
+          <button type="button" onclick="setPurFormaPago('transferencia')" id="pur-fp-transferencia" style="flex:1;padding:8px 4px;font-size:11px;font-weight:600;border-radius:8px;border:1px solid #e2e8f0;cursor:pointer;background:#fff;color:#475569">🏦 Transfer.</button>
+          <button type="button" onclick="setPurFormaPago('credito')" id="pur-fp-credito" style="flex:1;padding:8px 4px;font-size:11px;font-weight:600;border-radius:8px;border:1px solid #e2e8f0;cursor:pointer;background:#fff;color:#475569">📋 Crédito</button>
         </div>
-        <div class="form-field" id="pur-banco-row" style="display:none">
-          <label>Banco (débito)</label>
-          <select id="pur-banco-sel" style="border:1px solid #e2e8f0;border-radius:8px;padding:8px;font-size:13px;outline:none;width:100%"></select>
+        <div id="pur-banco-row" style="display:none">
+          <label style="font-size:12px;font-weight:600;color:#64748b">Banco a debitar</label>
+          <select id="pur-banco" style="width:100%;border:1px solid #e2e8f0;border-radius:8px;padding:8px 12px;font-size:12px;outline:none;margin-top:4px;box-sizing:border-box">
+            <option value="">— Seleccionar banco —</option>
+          </select>
+        </div>
+        <div id="pur-credito-row" style="display:none;background:#fef2f2;border:1px solid #fca5a5;border-radius:8px;padding:8px">
+          <div style="font-size:11px;color:#dc2626;font-weight:600;margin-bottom:6px">⚠️ Se creará cuenta en Cuentas por Pagar</div>
+          <label style="font-size:12px;font-weight:600;color:#64748b">Fecha vencimiento</label>
+          <input type="date" id="pur-vencimiento" style="width:100%;border:1px solid #fca5a5;border-radius:6px;padding:6px 10px;font-size:12px;outline:none;margin-top:4px;box-sizing:border-box">
         </div>
       </div>
       <div class="modal-actions"><button type="button" class="btn-cancel" id="purchase-modal-cancel">Cancelar</button><button type="submit" class="btn-confirm">Crear Orden</button></div>
@@ -668,6 +766,142 @@
     </div>
   </div>
 </div>
+<!-- MODAL APERTURA DE TURNO -->
+<div id="turno-modal" style="display:none;position:fixed;inset:0;background:rgba(15,23,42,0.80);z-index:9998;align-items:center;justify-content:center;backdrop-filter:blur(4px)">
+  <div style="background:#fff;border-radius:20px;padding:0;width:100%;max-width:460px;box-shadow:0 32px 80px rgba(0,0,0,0.35);margin:20px;overflow:hidden">
+    <!-- Header -->
+    <div style="background:linear-gradient(135deg,#1e3a5f 0%,#2563eb 100%);padding:28px 32px 24px">
+      <div style="font-size:32px;margin-bottom:8px">🏪</div>
+      <div style="font-size:20px;font-weight:800;color:#fff;margin-bottom:4px">Apertura de Turno</div>
+      <div style="font-size:13px;color:rgba(255,255,255,0.75)" id="turno-modal-fecha">—</div>
+    </div>
+    <!-- Body -->
+    <div style="padding:28px 32px">
+      <div style="font-size:13px;color:#64748b;margin-bottom:20px">Configure el fondo inicial de caja para iniciar el turno de ventas.</div>
+
+      <!-- Fondo -->
+      <div id="turno-fondo-section">
+        <label style="display:block;font-size:11px;font-weight:700;color:#475569;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">Fondo Inicial de Caja</label>
+        <div style="position:relative;margin-bottom:12px">
+          <span style="position:absolute;left:14px;top:50%;transform:translateY(-50%);font-size:14px;font-weight:700;color:#64748b">L.</span>
+          <input type="number" id="turno-fondo-input" min="0" step="0.01" value="0"
+            placeholder="0.00"
+            style="width:100%;border:2px solid #e2e8f0;border-radius:10px;padding:12px 14px 12px 36px;font-size:18px;font-weight:700;outline:none;box-sizing:border-box;transition:border-color .15s"
+            onfocus="this.style.borderColor='#2563eb'" onblur="this.style.borderColor='#e2e8f0'">
+        </div>
+        <!-- Botones rápidos de denominaciones -->
+        <div style="font-size:11px;color:#94a3b8;margin-bottom:8px;font-weight:600">ATAJOS RÁPIDOS</div>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px">
+          <button onclick="agregarFondo(100)" style="padding:5px 12px;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:8px;font-size:12px;font-weight:600;color:#475569;cursor:pointer">+100</button>
+          <button onclick="agregarFondo(200)" style="padding:5px 12px;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:8px;font-size:12px;font-weight:600;color:#475569;cursor:pointer">+200</button>
+          <button onclick="agregarFondo(500)" style="padding:5px 12px;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:8px;font-size:12px;font-weight:600;color:#475569;cursor:pointer">+500</button>
+          <button onclick="agregarFondo(1000)" style="padding:5px 12px;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:8px;font-size:12px;font-weight:600;color:#475569;cursor:pointer">+1,000</button>
+          <button onclick="agregarFondo(2000)" style="padding:5px 12px;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:8px;font-size:12px;font-weight:600;color:#475569;cursor:pointer">+2,000</button>
+          <button onclick="agregarFondo(5000)" style="padding:5px 12px;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:8px;font-size:12px;font-weight:600;color:#475569;cursor:pointer">+5,000</button>
+          <button onclick="document.getElementById('turno-fondo-input').value=0" style="padding:5px 12px;background:#fef2f2;border:1px solid #fecaca;border-radius:8px;font-size:12px;font-weight:600;color:#dc2626;cursor:pointer">Limpiar</button>
+        </div>
+      </div>
+
+      <!-- Nota opcional -->
+      <div style="margin-bottom:20px">
+        <label style="display:block;font-size:11px;font-weight:700;color:#475569;text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px">Nota (opcional)</label>
+        <input type="text" id="turno-nota-input" placeholder="Ej: Turno mañana, cajero Juan..."
+          style="width:100%;border:1px solid #e2e8f0;border-radius:8px;padding:9px 12px;font-size:13px;outline:none;box-sizing:border-box"
+          onfocus="this.style.borderColor='#2563eb'" onblur="this.style.borderColor='#e2e8f0'">
+      </div>
+
+      <div id="turno-modal-error" style="color:#dc2626;font-size:12px;text-align:center;min-height:16px;margin-bottom:10px"></div>
+
+      <!-- Botones de acción -->
+      <button onclick="abrirTurno()" id="btn-abrir-turno"
+        style="width:100%;padding:14px;background:#2563eb;color:#fff;border:none;border-radius:10px;font-size:15px;font-weight:700;cursor:pointer;font-family:inherit;margin-bottom:8px;transition:background .15s"
+        onmouseover="this.style.background='#1d4ed8'" onmouseout="this.style.background='#2563eb'">
+        ✅ Abrir Turno con Fondo
+      </button>
+      <button onclick="abrirTurnoSinFondo()"
+        style="width:100%;padding:11px;background:transparent;color:#64748b;border:1px solid #e2e8f0;border-radius:10px;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;margin-bottom:6px"
+        onmouseover="this.style.background='#f8fafc'" onmouseout="this.style.background='transparent'">
+        🚫 Continuar sin fondo de caja
+      </button>
+      <button onclick="cancelarTurno()" id="btn-cancelar-turno" style="display:none;width:100%;padding:10px;background:transparent;color:#94a3b8;border:none;font-size:12px;cursor:pointer;font-family:inherit">
+        Cancelar (volver al menú)
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL CIERRE DE TURNO -->
+<div id="cierre-turno-modal" style="display:none;position:fixed;inset:0;background:rgba(15,23,42,0.80);z-index:9998;align-items:center;justify-content:center;backdrop-filter:blur(4px)">
+  <div style="background:#fff;border-radius:20px;width:100%;max-width:520px;box-shadow:0 32px 80px rgba(0,0,0,0.35);margin:20px;overflow:hidden;max-height:90vh;overflow-y:auto">
+    <div style="background:linear-gradient(135deg,#0f172a 0%,#1e3a5f 100%);padding:24px 28px 20px">
+      <div style="font-size:28px;margin-bottom:6px">🔒</div>
+      <div style="font-size:18px;font-weight:800;color:#fff;margin-bottom:2px">Cierre de Turno</div>
+      <div style="font-size:12px;color:rgba(255,255,255,0.65)" id="cierre-turno-info">—</div>
+    </div>
+    <div style="padding:24px 28px">
+      <!-- Resumen ventas -->
+      <div style="background:#f8fafc;border-radius:12px;padding:16px;margin-bottom:16px">
+        <div style="font-size:11px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:.5px;margin-bottom:12px">Resumen del Turno</div>
+        <div id="cierre-resumen-ventas" style="display:flex;flex-direction:column;gap:6px"></div>
+      </div>
+      <!-- Efectivo esperado vs contado -->
+      <div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:12px;padding:16px;margin-bottom:16px">
+        <div style="font-size:11px;font-weight:700;color:#16a34a;text-transform:uppercase;letter-spacing:.5px;margin-bottom:12px">Arqueo de Caja</div>
+        <div id="cierre-arqueao-info" style="font-size:13px;color:#475569;margin-bottom:12px"></div>
+        <label style="display:block;font-size:11px;font-weight:700;color:#475569;text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px">Efectivo Contado en Caja</label>
+        <div style="position:relative">
+          <span style="position:absolute;left:12px;top:50%;transform:translateY(-50%);font-size:14px;font-weight:700;color:#64748b">L.</span>
+          <input type="number" id="cierre-efectivo-contado" min="0" step="0.01" value="0"
+            style="width:100%;border:2px solid #86efac;border-radius:8px;padding:10px 12px 10px 34px;font-size:16px;font-weight:700;outline:none;box-sizing:border-box;background:#fff"
+            oninput="calcularDiferenciaCierre()">
+        </div>
+        <div id="cierre-diferencia" style="margin-top:10px;font-size:13px;font-weight:700;text-align:right"></div>
+      </div>
+      <!-- Nota cierre -->
+      <div style="margin-bottom:16px">
+        <label style="display:block;font-size:11px;font-weight:700;color:#475569;text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px">Observaciones</label>
+        <textarea id="cierre-notas" rows="2" placeholder="Observaciones del cierre..."
+          style="width:100%;border:1px solid #e2e8f0;border-radius:8px;padding:9px 12px;font-size:13px;outline:none;box-sizing:border-box;resize:none;font-family:inherit"></textarea>
+      </div>
+      <div id="cierre-modal-error" style="color:#dc2626;font-size:12px;text-align:center;min-height:16px;margin-bottom:10px"></div>
+      <div style="display:flex;gap:10px">
+        <button onclick="document.getElementById('cierre-turno-modal').style.display='none'"
+          style="flex:1;padding:12px;background:transparent;color:#64748b;border:1px solid #e2e8f0;border-radius:10px;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit">
+          Cancelar
+        </button>
+        <button onclick="confirmarCierreTurno()"
+          style="flex:2;padding:12px;background:#0f172a;color:#fff;border:none;border-radius:10px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit">
+          🔒 Confirmar Cierre de Turno
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL MOVIMIENTO DE CAJA -->
+<div class="modal-overlay" id="movimiento-caja-modal">
+  <div class="modal" style="max-width:400px">
+    <div class="modal-title">💰 Movimiento de Caja</div>
+    <div style="font-size:12px;color:#64748b;margin-bottom:14px">Registra ingresos o egresos que no son ventas (vueltos, gastos, etc.)</div>
+    <form class="modal-form" id="movimiento-caja-form">
+      <div class="form-field">
+        <label>Tipo *</label>
+        <select id="movcaja-tipo" style="border:1px solid #e2e8f0;border-radius:8px;padding:8px;font-size:13px;outline:none;width:100%">
+          <option value="ingreso">📥 Ingreso (entrada de efectivo)</option>
+          <option value="egreso">📤 Egreso (salida de efectivo)</option>
+        </select>
+      </div>
+      <div class="form-field"><label>Concepto *</label><input type="text" id="movcaja-concepto" placeholder="Ej: Pago de proveedor, reembolso..." required></div>
+      <div class="form-field"><label>Monto (L.) *</label><input type="number" id="movcaja-monto" step="0.01" min="0.01" required></div>
+      <div id="movcaja-error" style="color:#dc2626;font-size:12px;min-height:16px;margin-bottom:8px"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn-cancel" id="movcaja-cancel">Cancelar</button>
+        <button type="submit" class="btn-confirm">Registrar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
 <!-- MODAL EDITOR DE REPORTES -->
 <div class="modal-overlay" id="editor-reporte-modal">
   <div class="modal" style="max-width:900px;max-height:90vh;overflow-y:auto">
